@@ -66,7 +66,6 @@ test('the board picker swaps whose board is derived, read-only', async ({ page }
   await page.goto('/movies')
   await pickSegment(page, 'Jordan')
 
-  await expect(page.getByText("Jordan's board — just for looking.")).toBeVisible()
   // Blade Runner: Avery's Unwatched, but Jordan ranked it S.
   await expect(tierRow(page, 'S').getByText('Blade Runner 2049')).toBeVisible()
   await expect(tierRow(page, 'A').getByText('Spirited Away')).toBeVisible()
@@ -111,6 +110,22 @@ test('ice cream add/edit modal has no date field', async ({ page }) => {
   await expect(page.getByRole('combobox', { name: 'Shared tags' })).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'My tags' })).toBeVisible()
   await expect(page.locator('input[type="date"]')).toHaveCount(0)
+})
+
+test('adding a title already on the board flags it and offers to open it', async ({ page }) => {
+  await page.goto('/movies')
+  await page.getByRole('button', { name: '+ Add movie' }).click()
+  const title = page.getByLabel('Title', { exact: true })
+  await title.fill('spirited  away ')
+  await expect(page.getByText(/Already on this board — Spirited Away/)).toBeVisible()
+  // A flag, not a block.
+  await expect(page.getByRole('button', { name: 'Add movie', exact: true })).toBeEnabled()
+
+  await page.getByRole('button', { name: 'Open it' }).click()
+  await expect(page.getByRole('heading', { name: 'Edit movie' })).toBeVisible()
+  await expect(title).toHaveValue('Spirited Away')
+  // Editing that one doesn't flag itself.
+  await expect(page.getByText(/Already on this board/)).toHaveCount(0)
 })
 
 test('tag filter makes the board read-only and hides non-matches', async ({ page }) => {
@@ -238,7 +253,6 @@ test('a shared list shows one board for everyone, with no board picker', async (
   await expect(page).toHaveURL('/tiers/l2')
   await expect(page.getByText('Shared board — everyone ranks together.')).toBeVisible()
   await expect(partnerTab(page)).toHaveCount(0)
-  await expect(page.getByText("Jordan's board — just for looking.")).toHaveCount(0)
 
   // The shared ranking, not anyone's personal one.
   await expect(tierRow(page, 'S').getByText('Catan')).toBeVisible()

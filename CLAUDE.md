@@ -142,6 +142,10 @@ the space's own lists, then "+ New list" and — on a custom board — a faint
   "2021 · Denis Villeneuve" (year first, so the narrow card keeps it —
   `cardByline`). Custom lists have none (`tracksReleaseYear`).
   Any member can add/edit/delete; deleting removes everyone's rankings of it.
+  Typing a title already on the board (`titleKey`; two known, different
+  release years = a different work — `findSameTitle` in the tier-list
+  `derive.ts`) flags it under the title field with where it sits and an
+  "Open it" link — a flag, not a block.
 - **Tier placement** (`tier_placements`) — **one person's** ranking of one item:
   `tier` + fractional `position` within the tier (midpoint insertion on drop =
   one-row upsert on `unique (item_id, user_id)`; the client renormalizes a tier

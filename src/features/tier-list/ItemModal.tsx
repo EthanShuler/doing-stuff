@@ -1,4 +1,4 @@
-import { Box, Group, TagsInput, Text, TextInput } from '@mantine/core'
+import { Anchor, Box, Group, TagsInput, Text, TextInput } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import type { ListKey, TierItem } from '../../types'
 import { colors, fonts, text } from '../../theme'
@@ -44,6 +44,8 @@ export function ItemModal({
   onSave,
   onDelete,
   onClose,
+  duplicate = null,
+  onOpenDuplicate,
 }: {
   opened: boolean
   /** The board this item belongs to. Only used to pick a search provider —
@@ -64,6 +66,12 @@ export function ItemModal({
   onSave: () => void
   onDelete: () => void
   onClose: () => void
+  /** An item already on this board with the same title (findSameTitle), and
+   *  where it sits ("ranked S", "on the Unwatched shelf"). Flagged, not
+   *  blocked. */
+  duplicate?: { item: TierItem; where: string } | null
+  /** Switch the modal to editing that item instead. */
+  onOpenDuplicate?: () => void
 }) {
   const noun = copy.noun
   const showYear = tracksReleaseYear(kind)
@@ -124,6 +132,20 @@ export function ItemModal({
               autoFocus
               emoji={copy.emoji}
             />
+            {duplicate && (
+              <Text fz={text.small} c={colors.inkSoft} mt={6} style={{ fontFamily: fonts.sans }}>
+                ⚠ Already on this board — {duplicate.item.title}
+                {duplicate.item.releaseYear ? ` (${duplicate.item.releaseYear})` : ''}, {duplicate.where}.
+                {onOpenDuplicate && (
+                  <>
+                    {' '}
+                    <Anchor component="button" type="button" fz="inherit" onClick={onOpenDuplicate}>
+                      Open it
+                    </Anchor>
+                  </>
+                )}
+              </Text>
+            )}
           </Box>
           <TextInput
             label={copy.imageLabel}
