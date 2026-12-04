@@ -290,6 +290,33 @@ export function findContainer(board: Board, id: string): ContainerId | undefined
 }
 
 /**
+ * The item already on this board with the same title (titleKey: trimmed, any
+ * case, whitespace collapsed) — what the item modal flags as "already here".
+ * `excludeId` skips the item being edited. Two release years that are both
+ * known and differ mean a different work (Dune 1984 vs Dune 2021), so that's
+ * no match. A flag, not a block: the modal still saves.
+ */
+export function findSameTitle(
+  items: TierItem[],
+  key: ListKey,
+  title: string,
+  releaseYear: number | null,
+  excludeId: string | null = null,
+): TierItem | null {
+  const wanted = titleKey(title)
+  if (!wanted) return null
+  return (
+    items.find(
+      (item) =>
+        item.kind === key &&
+        item.id !== excludeId &&
+        titleKey(item.title) === wanted &&
+        (releaseYear === null || item.releaseYear === null || item.releaseYear === releaseYear),
+    ) ?? null
+  )
+}
+
+/**
  * Move an item to `index` within `to`, returning a new board (inputs are never
  * mutated). Used for the optimistic board surgery during a drag. An out-of-range
  * index clamps; the item must exist somewhere on the board.

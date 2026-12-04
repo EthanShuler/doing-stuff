@@ -16,7 +16,7 @@ import { PageFrame } from '../../components/PageFrame'
 import { PullButton } from '../../components/PullModal'
 import { Splash } from '../../components/Splash'
 import { useTierListStore } from './useTierListStore'
-import { boardViewers, datesArePersonal, deriveBoard, distinctTags, distinctUserTags, filterByTags, filterByUserTags, isSharedBoard, listIdOf, listKeyFor, placementOwner, tracksReleaseYear, userTagMap } from './derive'
+import { boardViewers, datesArePersonal, deriveBoard, distinctTags, findContainer, findSameTitle, distinctUserTags, filterByTags, filterByUserTags, isSharedBoard, listIdOf, listKeyFor, placementOwner, tracksReleaseYear, userTagMap } from './derive'
 import type { ShelfId } from './derive'
 import { copyFor } from './copy'
 import { TierBoard } from './TierBoard'
@@ -196,6 +196,27 @@ export function TierListPage({ kind, spaceId, userId, configured }: TierListPage
     })
     setModalOpen(true)
   }
+
+  // Same title already on this board? The modal flags it (and offers to open
+  // that one) but still saves — a flag, not a block. "Where" reads off YOUR
+  // own unfiltered board (or the shared one), whoever's board is showing.
+  const sameTitle = modalOpen
+    ? findSameTitle(store.items, key, draft.title, tracksReleaseYear(key) ? parseReleaseYear(draft.releaseYear) ?? null : null, editingId)
+    : null
+  const duplicate = sameTitle
+    ? (() => {
+        const spot = findContainer(deriveBoard(store.items, store.placements, store.completions, store.selfId, key, shared), sameTitle.id)
+        const where =
+          spot === 'unranked'
+            ? 'on the Unranked shelf'
+            : spot === 'unwatched'
+              ? `on the ${dates?.shelfLabel ?? 'Unranked'} shelf`
+              : spot
+                ? `ranked ${spot}`
+                : 'on this board'
+        return { item: sameTitle, where }
+      })()
+    : null
 
   const closeModal = () => {
     setModalOpen(false)
@@ -407,9 +428,6 @@ export function TierListPage({ kind, spaceId, userId, configured }: TierListPage
 
             {showingOther ? (
               <>
-                <Text fz={text.small} c={colors.faint} mt={16} style={{ fontFamily: fonts.sans, fontStyle: 'italic' }}>
-                  {viewer.label}'s board — just for looking.
-                </Text>
                 <BoardView
                   board={board}
                   renderCard={(item) => <CardVisual key={item.id} item={item} emoji={copy.emoji} />}
@@ -512,6 +530,8 @@ export function TierListPage({ kind, spaceId, userId, configured }: TierListPage
         onSave={saveItem}
         onDelete={deleteEditingItem}
         onClose={closeModal}
+        duplicate={duplicate}
+        onOpenDuplicate={duplicate ? () => openEdit(duplicate.item) : undefined}
       />
     </>
   )

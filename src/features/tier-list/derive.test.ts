@@ -11,6 +11,7 @@ import {
   userTagMap,
   filterByTags,
   findContainer,
+  findSameTitle,
   hasUndatedShelf,
   tracksReleaseYear,
   cardByline,
@@ -77,6 +78,35 @@ function completion(over: Partial<TierCompletion> = {}): TierCompletion {
 function list(over: Partial<TierList> = {}): TierList {
   return { id: 'l1', name: 'Fruits', emoji: '🍎', noun: 'fruit', shared: false, copiedFrom: null, createdBy: 'u1', createdAt: '2026-06-09T09:00:00Z', ...over }
 }
+
+// --- findSameTitle -------------------------------------------------------------
+
+describe('findSameTitle', () => {
+  const dune = item({ id: 'dune', title: 'Dune', releaseYear: 2021 })
+  const book = item({ id: 'dune-book', kind: 'book', title: 'Dune', releaseYear: 1965 })
+  const items = [dune, book, item({ id: 'arrival', title: 'Arrival', releaseYear: null })]
+
+  it('matches the same title on the same board, ignoring case and spacing', () => {
+    expect(findSameTitle(items, 'movie', '  dUNE ', null)?.id).toBe('dune')
+    expect(findSameTitle(items, 'movie', 'Dune', 2021)?.id).toBe('dune')
+  })
+
+  it('ignores other boards', () => {
+    expect(findSameTitle(items, 'tv', 'Dune', null)).toBeNull()
+    expect(findSameTitle(items, 'book', 'Dune', null)?.id).toBe('dune-book')
+  })
+
+  it('treats two known, different years as different works', () => {
+    expect(findSameTitle(items, 'movie', 'Dune', 1984)).toBeNull()
+    // An unknown year on either side still matches.
+    expect(findSameTitle(items, 'movie', 'Arrival', 2016)?.id).toBe('arrival')
+  })
+
+  it('skips the item being edited and blank titles', () => {
+    expect(findSameTitle(items, 'movie', 'Dune', null, 'dune')).toBeNull()
+    expect(findSameTitle(items, 'movie', '   ', null)).toBeNull()
+  })
+})
 
 // --- deriveBoard ---------------------------------------------------------------
 
