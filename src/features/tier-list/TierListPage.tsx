@@ -314,14 +314,16 @@ export function TierListPage({ kind, spaceId, userId, configured }: TierListPage
 
   // Gate on the first data load (live mode only; the space resolves in App).
   // The picker and control bar stay put; only the board waits.
-  const loadingData = configured && store.loading
+  // A list that isn't in the kept data may just be newer than it, so that waits
+  // for the refetch too.
+  const missingList = listIdOf(key) !== null && activeList === null
+  const loadingData = configured && (store.loading || (missingList && store.refreshing))
 
   // A `list:<id>` key with no matching row means the list never existed, or
   // someone else just deleted the one you were looking at. Checked AFTER the
   // loading gate so a hard load of /tiers/:id in live mode waits for the
   // snapshot instead of bouncing on an empty store; in seed mode the data is
   // there from the first render, so it bounces immediately.
-  const missingList = listIdOf(key) !== null && activeList === null
   if (missingList && !loadingData) {
     return <Navigate to="/movies" replace />
   }

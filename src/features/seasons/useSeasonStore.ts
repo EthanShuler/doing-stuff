@@ -248,6 +248,9 @@ export interface SeasonStore {
   /** Who "you" are: the auth user, or the seed self in keyless mode. */
   selfId: string | null
   loading: boolean
+  /** The first fetch hasn't settled; until it does a missing row may just be
+   *  newer than the kept data on screen (see useSpaceSync). */
+  refreshing: boolean
   /** Last failed write's message. Cleared when a new write starts, or via clearError. */
   error: string | null
   clearError: () => void
@@ -342,9 +345,10 @@ export function useSeasonStore(spaceId: string | null, userId: string | null = n
     return channel
   }, [])
 
-  useSpaceSync({
+  const { refreshing } = useSpaceSync({
     spaceId,
     channelPrefix: 'seasons',
+    current: { seasons, items },
     fetchAll,
     applySnapshot,
     setLoading,
@@ -664,6 +668,7 @@ export function useSeasonStore(spaceId: string | null, userId: string | null = n
     items,
     selfId,
     loading,
+    refreshing,
     error,
     clearError,
     addSeason,

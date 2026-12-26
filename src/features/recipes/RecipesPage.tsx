@@ -189,7 +189,10 @@ export function RecipesPage({ spaceId, configured }: { spaceId: string | null; c
 
   // Both branches gate: a deep link to /recipes/:id would otherwise flash
   // "Recipe not found" for as long as the first load takes.
-  const loadingData = configured && (store.loading || (planning && mealPlan.loading))
+  const openRecipe = openId ? store.recipes.find((r) => r.id === openId) ?? null : null
+  const maybeMissing = Boolean(openId) && !openRecipe
+  const loadingData =
+    configured && (store.loading || (maybeMissing && store.refreshing) || (planning && mealPlan.loading))
 
   const shelf = (recipes: Recipe[]) =>
     view === 'list' ? (
@@ -197,8 +200,6 @@ export function RecipesPage({ spaceId, configured }: { spaceId: string | null; c
     ) : (
       <RecipeGrid recipes={recipes} onOpen={(recipe) => navigate(`/recipes/${recipe.id}`)} />
     )
-
-  const openRecipe = openId ? store.recipes.find((r) => r.id === openId) ?? null : null
 
   return (
     <>

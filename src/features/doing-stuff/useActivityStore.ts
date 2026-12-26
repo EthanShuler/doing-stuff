@@ -314,6 +314,7 @@ export function useActivityStore(spaceId: string | null, userId: string | null =
   useSpaceSync({
     spaceId,
     channelPrefix: 'space',
+    current: { categories, activities, entries, repeats, profiles, wishlist, home },
     fetchAll,
     applySnapshot,
     setLoading,

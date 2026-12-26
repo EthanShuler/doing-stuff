@@ -422,6 +422,9 @@ export interface TierListStore {
   /** Whose board "You" is: the auth user, or the seed self in keyless mode. */
   selfId: string | null
   loading: boolean
+  /** The first fetch hasn't settled; until it does a missing row may just be
+   *  newer than the kept data on screen (see useSpaceSync). */
+  refreshing: boolean
   /** Last failed write's message. Cleared when a new write starts, or via clearError. */
   error: string | null
   clearError: () => void
@@ -551,9 +554,10 @@ export function useTierListStore(spaceId: string | null, userId: string | null =
     return channel
   }, [])
 
-  useSpaceSync({
+  const { refreshing } = useSpaceSync({
     spaceId,
     channelPrefix: 'tier',
+    current: { lists, items, placements, completions, userTags, profiles, memberIds },
     fetchAll,
     applySnapshot,
     setLoading,
@@ -1079,6 +1083,7 @@ export function useTierListStore(spaceId: string | null, userId: string | null =
     memberIds,
     selfId,
     loading,
+    refreshing,
     error,
     clearError,
     notice,

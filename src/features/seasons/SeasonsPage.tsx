@@ -92,7 +92,10 @@ export function SeasonsPage({
     setSeasonModalOpen(false)
   }, [routeId])
 
-  const loadingData = configured && store.loading
+  // Kept data can predate the season in the URL (or the first season at all),
+  // so those two wait for the refetch as well.
+  const maybeMissing = routeId ? !season : store.seasons.length === 0
+  const loadingData = configured && (store.loading || (maybeMissing && store.refreshing))
 
   // --- Derived for the screens ---
   const sections = sectionKeys(seasonItems)

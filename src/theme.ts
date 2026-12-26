@@ -19,14 +19,18 @@ export const palette: PaletteSwatch[] = [
   { color: 'oklch(0.62 0.1 15)', tint: 'oklch(0.95 0.035 15)', ink: 'oklch(0.5 0.08 12)' },
 ]
 
-/** Primary brand accent (terracotta) — used across buttons and highlights. */
-export const ACCENT = 'oklch(0.62 0.13 45)'
-export const ACCENT_HOVER = 'oklch(0.56 0.13 45)'
+/** Primary brand accent (terracotta) — used across buttons and highlights.
+ *  Dark enough for white text on it to read (4.5:1); don't lighten it. */
+export const ACCENT = 'oklch(0.58 0.13 45)'
+export const ACCENT_HOVER = 'oklch(0.52 0.13 45)'
 export const DANGER = 'oklch(0.55 0.14 25)'
 /** ACCENT's colorblind-safe counterpart for UI where color CARRIES MEANING
  *  (status pins/dots): Ethan is red-green colorblind, so meaningful pairs must
  *  be blue vs orange (plus a shape/lightness cue), never terracotta vs sage. */
 export const ACCENT_BLUE = 'oklch(0.55 0.12 250)'
+/** The orange half of that pair. Lighter than ACCENT on purpose: ACCENT is
+ *  nearly as dark as ACCENT_BLUE, and the two must also differ in lightness. */
+export const ACCENT_ORANGE = 'oklch(0.62 0.13 45)'
 /** A lighter tint of ACCENT_BLUE for a secondary highlighted surface (e.g. the
  *  inner ring of the selected circle-of-fifths wedge) — kept legible against
  *  the solid ACCENT_BLUE beside it. */
@@ -56,8 +60,14 @@ export const colors = {
   inkSoft: '#5c574e',
   /** Faded ink — descriptions and table body text. */
   inkFaded: '#6b665e',
-  muted: '#8a857c',
-  faint: '#a8a298',
+  /** Labels and secondary text. This and `faint` are the lightest text colors
+   *  that still read at 4.5:1 on pageBg — don't lighten either. */
+  muted: '#6f6a61',
+  /** Bylines, hints, done rows. */
+  faint: '#736e65',
+  /** Non-text "nothing here yet" marks (the unvisited park dot). Too light
+   *  for text. */
+  faintMark: '#a8a298',
   cardBorder: warmBorder(0.13),
   dotted: warmBorder(0.3),
   /** Hairline on chips, pills, and segmented controls. */

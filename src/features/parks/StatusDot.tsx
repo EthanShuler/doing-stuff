@@ -25,14 +25,14 @@ export function pinVariant(pin: ParkPin, members: Member[]): DotVariant {
 
 export const togetherVariant = (members: Member[]): DotVariant => ({
   kind: 'ring',
-  outer: members[0]?.color ?? colors.faint,
-  inner: members[1]?.color ?? colors.faint,
+  outer: members[0]?.color ?? colors.faintMark,
+  inner: members[1]?.color ?? colors.faintMark,
 })
 
 export const separateVariant = (members: Member[]): DotVariant => ({
   kind: 'split',
-  left: members[0]?.color ?? colors.faint,
-  right: members[1]?.color ?? colors.faint,
+  left: members[0]?.color ?? colors.faintMark,
+  right: members[1]?.color ?? colors.faintMark,
 })
 
 /** Group mode (3+ members) has two states only, reusing the variants above:
@@ -71,6 +71,6 @@ export function StatusDot({
         <Box title={title} style={{ ...base, background: `linear-gradient(90deg, ${variant.left} 50%, ${variant.right} 50%)` }} />
       )
     case 'faint':
-      return <Box title={title} style={{ ...base, background: colors.faint, opacity: 0.55 }} />
+      return <Box title={title} style={{ ...base, background: colors.faintMark, opacity: 0.55 }} />
   }
 }

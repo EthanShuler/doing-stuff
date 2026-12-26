@@ -161,6 +161,7 @@ export function useLittleGuyStore(spaceId: string | null): LittleGuyStore {
   useSpaceSync({
     spaceId,
     channelPrefix: 'little-guys',
+    current: { guys, profiles, memberIds },
     fetchAll,
     applySnapshot,
     setLoading,

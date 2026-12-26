@@ -52,33 +52,27 @@ export function CardVisual({
         height={POSTER_HEIGHT}
         srcWidth={CARD_WIDTH}
       />
-      <Text
-        fz={text.tiny}
-        lh={1.25}
-        fw={600}
-        c={colors.ink}
-        p="4px 5px"
-        lineClamp={2}
-        ta="center"
-        style={{ fontFamily: fonts.sans, minHeight: 34 }}
-      >
-        {item.title}
-      </Text>
-      {byline && (
+      {/* The padding sits on this wrapper, never on the clamped lines: a
+          line-clamped box paints its hidden next line into its own bottom
+          padding, which showed as a sliver of cut-off text. */}
+      <Box p="4px 5px">
         <Text
-          fz={9}
-          lh={1.2}
-          c={colors.faint}
-          px={5}
-          pb={4}
-          mt={-2}
-          lineClamp={1}
+          fz={text.tiny}
+          lh={1.25}
+          fw={600}
+          c={colors.ink}
+          lineClamp={2}
           ta="center"
-          style={{ fontFamily: fonts.sans }}
+          style={{ fontFamily: fonts.sans, minHeight: '2.5em' }}
         >
-          {byline}
+          {item.title}
         </Text>
-      )}
+        {byline && (
+          <Text fz={9} lh={1.3} c={colors.faint} mt={2} truncate ta="center" style={{ fontFamily: fonts.sans }}>
+            {byline}
+          </Text>
+        )}
+      </Box>
     </Box>
   )
 }

@@ -17,3 +17,10 @@ test('burger opens the drawer; navigating closes it', async ({ page }) => {
   await expect(drawerLink).not.toBeInViewport()
   await expect(page.getByText('Spirited Away')).toBeVisible()
 })
+
+test('the calendar shows the whole week at 390px', async ({ page }) => {
+  await page.goto('/calendar')
+  for (const day of ['Sun', 'Wed', 'Sat']) {
+    await expect(page.getByText(day, { exact: true })).toBeInViewport({ ratio: 1 })
+  }
+})

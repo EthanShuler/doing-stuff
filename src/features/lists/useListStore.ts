@@ -125,6 +125,9 @@ export interface ListStore {
    *  are filtered against this. */
   selfId: string | null
   loading: boolean
+  /** The first fetch hasn't settled; until it does a missing row may just be
+   *  newer than the kept data on screen (see useSpaceSync). */
+  refreshing: boolean
   /** Last failed write's message. Cleared when a new write starts, or via clearError. */
   error: string | null
   clearError: () => void
@@ -219,9 +222,10 @@ export function useListStore(spaceId: string | null, userId: string | null = nul
     return channel
   }, [])
 
-  useSpaceSync({
+  const { refreshing } = useSpaceSync({
     spaceId,
     channelPrefix: 'lists',
+    current: { lists, items },
     fetchAll,
     applySnapshot,
     setLoading,
@@ -567,6 +571,7 @@ export function useListStore(spaceId: string | null, userId: string | null = nul
     items,
     selfId,
     loading,
+    refreshing,
     error,
     clearError,
     addList,

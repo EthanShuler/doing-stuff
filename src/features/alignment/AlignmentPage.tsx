@@ -38,7 +38,10 @@ export function AlignmentPage({
   const { id: routeId } = useParams()
 
   const chart = routeId ? (store.charts.find((c) => c.id === routeId) ?? null) : null
-  const loadingData = configured && store.loading
+  // Kept data can predate the chart in the URL (or the first chart at all),
+  // so those two wait for the refetch as well.
+  const maybeMissing = routeId ? !chart : store.charts.length === 0
+  const loadingData = configured && (store.loading || (maybeMissing && store.refreshing))
 
   // --- Chart modal ---
   const [modalOpen, setModalOpen] = useState(false)
