@@ -27,15 +27,19 @@ export const DEFAULT_ZOOM = 4
 /**
  * The app's map frame: bordered rounded box + MapContainer + tile layer.
  * `center`/`zoom` are the initial camera only (Leaflet ignores later changes) —
- * pass `<Recenter>` or `<FitToPins>` as children to move it afterwards.
+ * pass `<Recenter>` or `<FitToPins>` as children to move it afterwards. Pass
+ * `bounds` instead to open on a region at whatever zoom fits this screen.
  */
 export function MapCanvas({
   center = DEFAULT_CENTER,
   zoom = DEFAULT_ZOOM,
+  bounds,
   children,
 }: {
   center?: [number, number]
   zoom?: number
+  /** Replaces center/zoom: [[south, west], [north, east]]. */
+  bounds?: [[number, number], [number, number]]
   children: ReactNode
 }) {
   return (
@@ -52,7 +56,11 @@ export function MapCanvas({
         isolation: 'isolate',
       }}
     >
-      <MapContainer center={center} zoom={zoom} scrollWheelZoom style={{ height: '100%', width: '100%' }}>
+      <MapContainer
+        {...(bounds ? { bounds, boundsOptions: { padding: [0, 0] } } : { center, zoom })}
+        scrollWheelZoom
+        style={{ height: '100%', width: '100%' }}
+      >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
           url={TILE_URL}

@@ -171,6 +171,7 @@ export function useParkStore(spaceId: string | null, userId: string | null): Par
   useSpaceSync({
     spaceId,
     channelPrefix: 'parks',
+    current: { visits, profiles, memberIds },
     fetchAll,
     applySnapshot,
     setLoading,

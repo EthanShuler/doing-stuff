@@ -316,6 +316,9 @@ export interface RecipeStore {
   recipes: Recipe[]
   profiles: Profile[]
   loading: boolean
+  /** The first fetch hasn't settled; until it does a missing row may just be
+   *  newer than the kept data on screen (see useSpaceSync). */
+  refreshing: boolean
   /** Last failed write's message. Cleared when a new write starts, or via clearError. */
   error: string | null
   clearError: () => void
@@ -470,9 +473,10 @@ export function useRecipeStore(spaceId: string | null): RecipeStore {
     [],
   )
 
-  useSpaceSync({
+  const { refreshing } = useSpaceSync({
     spaceId,
     channelPrefix: 'recipes',
+    current: { recipes, profiles },
     fetchAll,
     applySnapshot,
     setLoading,
@@ -642,6 +646,7 @@ export function useRecipeStore(spaceId: string | null): RecipeStore {
     recipes,
     profiles,
     loading,
+    refreshing,
     error,
     clearError,
     uploadPhoto: rows.uploadPhoto,

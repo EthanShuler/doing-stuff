@@ -1,10 +1,11 @@
-import { lazy } from 'react'
+import { lazy, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import type { Screen, TierKind } from './types'
 import { useSession } from './data/useSession'
 import { SpaceContext, useSpace } from './data/useSpace'
+import { SnapshotCacheContext } from './data/spaceSync'
 import { AppLayout } from './layout/AppLayout'
 import { HomePage } from './layout/HomePage'
 import { AuthScreen } from './components/AuthScreen'
@@ -63,6 +64,8 @@ export default function App() {
  *  The shell (header + feature nav + account menu) wraps everything. */
 function AuthedApp({ session, configured }: { session: Session | null; configured: boolean }) {
   const space = useSpace(session, configured)
+  // Lives exactly as long as this login (the component is keyed by user).
+  const [snapshots] = useState(() => new Map<string, unknown>())
   const { current, dataSpaceId: spaceId, features } = space
   const userId = session?.user.id ?? null
 
@@ -115,79 +118,81 @@ function AuthedApp({ session, configured }: { session: Session | null; configure
 
   return (
     <SpaceContext value={space}>
-      <BrowserRouter>
-        <AppLayout>
-          {/* Keyed by space: switching spaces remounts every page, so each
-              store drops the old space's rows and re-subscribes to the new
-              one instead of briefly showing (or writing to) the wrong space. */}
-          <Routes key={current?.id ?? 'none'}>
-            {/* The hub: one row per enabled feature. Static and tiny, so not lazy. */}
-            <Route path="/" element={<HomePage />} />
-            {/* Not a feature, so ungated: the page itself bounces anyone but
-                the admin. */}
-            <Route path="/admin" element={<AdminPage />} />
-            <Route path="/log" element={doingStuff('log')} />
-            <Route path="/wishlist" element={doingStuff('wishlist')} />
-            <Route path="/map" element={doingStuff('map')} />
-            <Route path="/calendar" element={doingStuff('calendar')} />
-            <Route path="/movies" element={tierList('movie')} />
-            <Route path="/tv" element={tierList('tv')} />
-            <Route path="/books" element={tierList('book')} />
-            <Route path="/games" element={tierList('game')} />
-            {/* Space-defined boards (ice cream lives here too). Same element
-                type in the same slot as the four above, so switching between
-                them keeps the store alive; an unknown id redirects from inside
-                the page (after its load). */}
-            <Route path="/tiers/:id" element={tierList()} />
-            {/* Lists: the want-to lists. /lists on its own picks the first one. */}
-            <Route path="/lists" element={gate('lists', <Navigate to="/lists/movies" replace />)} />
-            <Route path="/lists/movies" element={lists('movie')} />
-            <Route path="/lists/tv" element={lists('tv')} />
-            <Route path="/lists/books" element={lists('book')} />
-            {/* Space-defined lists. Same element type in the same slot as the
-                four above; an unknown id redirects from inside the page. */}
-            <Route path="/lists/:id" element={lists()} />
-            <Route
-              path="/french-toast"
-              element={<ComingSoon title="French toast" blurb="The definitive french toast ranking, coming soon." />}
-            />
-            <Route
-              path="/parks"
-              element={gate('parks', <ParksPage spaceId={spaceId} userId={userId} configured={configured} />)}
-            />
-            <Route path="/spoons" element={gate('spoons', <SpoonsPage spaceId={spaceId} configured={configured} />)} />
-            <Route
-              path="/little-guys"
-              element={gate(
-                'little-guys',
-                <LittleGuysPage spaceId={spaceId} userId={userId} configured={configured} />,
-              )}
-            />
-            <Route
-              path="/board-games"
-              element={<ComingSoon title="Board games" blurb="The board game collection and rankings, coming soon." />}
-            />
-            {/* The recipe index and the per-recipe page render one component
-                (same tree position), so the store survives opening a recipe. */}
-            <Route path="/recipes" element={recipes} />
-            <Route path="/recipes/plan" element={recipes} />
-            <Route path="/recipes/:id" element={recipes} />
-            <Route
-              path="/cats"
-              element={<ComingSoon title="Cat photo wall" blurb="A wall of our cats. Coming soon." />}
-            />
-            <Route path="/seasons" element={seasons} />
-            <Route path="/seasons/:id" element={seasons} />
-            <Route path="/alignment" element={alignment} />
-            <Route path="/alignment/:id" element={alignment} />
-            <Route
-              path="/music-practice"
-              element={gate('music-practice', <MusicPracticePage spaceId={spaceId} userId={userId} />)}
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </AppLayout>
-      </BrowserRouter>
+      <SnapshotCacheContext value={snapshots}>
+        <BrowserRouter>
+          <AppLayout>
+            {/* Keyed by space: switching spaces remounts every page, so each
+                store drops the old space's rows and re-subscribes to the new
+                one instead of briefly showing (or writing to) the wrong space. */}
+            <Routes key={current?.id ?? 'none'}>
+              {/* The hub: one row per enabled feature. Static and tiny, so not lazy. */}
+              <Route path="/" element={<HomePage />} />
+              {/* Not a feature, so ungated: the page itself bounces anyone but
+                  the admin. */}
+              <Route path="/admin" element={<AdminPage />} />
+              <Route path="/log" element={doingStuff('log')} />
+              <Route path="/wishlist" element={doingStuff('wishlist')} />
+              <Route path="/map" element={doingStuff('map')} />
+              <Route path="/calendar" element={doingStuff('calendar')} />
+              <Route path="/movies" element={tierList('movie')} />
+              <Route path="/tv" element={tierList('tv')} />
+              <Route path="/books" element={tierList('book')} />
+              <Route path="/games" element={tierList('game')} />
+              {/* Space-defined boards (ice cream lives here too). Same element
+                  type in the same slot as the four above, so switching between
+                  them keeps the store alive; an unknown id redirects from inside
+                  the page (after its load). */}
+              <Route path="/tiers/:id" element={tierList()} />
+              {/* Lists: the want-to lists. /lists on its own picks the first one. */}
+              <Route path="/lists" element={gate('lists', <Navigate to="/lists/movies" replace />)} />
+              <Route path="/lists/movies" element={lists('movie')} />
+              <Route path="/lists/tv" element={lists('tv')} />
+              <Route path="/lists/books" element={lists('book')} />
+              {/* Space-defined lists. Same element type in the same slot as the
+                  four above; an unknown id redirects from inside the page. */}
+              <Route path="/lists/:id" element={lists()} />
+              <Route
+                path="/french-toast"
+                element={<ComingSoon title="French toast" blurb="The definitive french toast ranking, coming soon." />}
+              />
+              <Route
+                path="/parks"
+                element={gate('parks', <ParksPage spaceId={spaceId} userId={userId} configured={configured} />)}
+              />
+              <Route path="/spoons" element={gate('spoons', <SpoonsPage spaceId={spaceId} configured={configured} />)} />
+              <Route
+                path="/little-guys"
+                element={gate(
+                  'little-guys',
+                  <LittleGuysPage spaceId={spaceId} userId={userId} configured={configured} />,
+                )}
+              />
+              <Route
+                path="/board-games"
+                element={<ComingSoon title="Board games" blurb="The board game collection and rankings, coming soon." />}
+              />
+              {/* The recipe index and the per-recipe page render one component
+                  (same tree position), so the store survives opening a recipe. */}
+              <Route path="/recipes" element={recipes} />
+              <Route path="/recipes/plan" element={recipes} />
+              <Route path="/recipes/:id" element={recipes} />
+              <Route
+                path="/cats"
+                element={<ComingSoon title="Cat photo wall" blurb="A wall of our cats. Coming soon." />}
+              />
+              <Route path="/seasons" element={seasons} />
+              <Route path="/seasons/:id" element={seasons} />
+              <Route path="/alignment" element={alignment} />
+              <Route path="/alignment/:id" element={alignment} />
+              <Route
+                path="/music-practice"
+                element={gate('music-practice', <MusicPracticePage spaceId={spaceId} userId={userId} />)}
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </AppLayout>
+        </BrowserRouter>
+      </SnapshotCacheContext>
     </SpaceContext>
   )
 }

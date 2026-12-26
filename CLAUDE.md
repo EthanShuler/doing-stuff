@@ -67,7 +67,8 @@ Doing Stuff has four screens (routes) behind an in-feature toggle: **Log**
 (dashboard: stats, category filter, fuzzy title search, cards/table views,
 sort), **Wishlist**, **Map** (Leaflet; emoji pins for entries, ⭐ for open
 wishes, 🏠 for home, with its own category/wishlist filter), and **Calendar**
-(month grid of entries + repeats). The category filter (`CategoryPills`,
+(month grid of entries + repeats; on a phone
+the chips shrink to just their emoji so all seven days fit). The category filter (`CategoryPills`,
 shared by Log and Calendar; the Map keeps its own copy plus a Wishlist pill)
 is tri-state like every filter row, and including a category opens a second
 row of its **activity** pills — the subcategory filter: an included activity
@@ -392,7 +393,7 @@ Together; the store never persists the flag on solo rows). Pin/badge colors
 are **person-fixed by membership join order** (the store reads `space_members`
 ordered by `created_at`) and **colorblind-safe — Ethan is red-green
 colorblind**, so status is never hue-alone: first member = **blue**
-(`ACCENT_BLUE` in `theme.ts`), second = **orange** (`ACCENT`), together = a
+(`ACCENT_BLUE` in `theme.ts`), second = **orange** (`ACCENT_ORANGE`), together = a
 **ring** (blue around orange), both-separately = a half-and-half **split
 dot**, unvisited = small + faint gray — every state also distinct in
 grayscale. `MEMBER_COLORS`/`parkPin`/`memberColor` live in the parks
@@ -403,7 +404,7 @@ color rule for any future meaning-carrying color in the app. One route with an i
 **All / member / Together / Unvisited** filter pill row (`ParkFilterPills`,
 state owned by `ParksPage` so it survives the toggle; `parkKeys` /
 `filterParks` in the parks `derive.ts`). The map shows the filtered pins —
-all 63 unfiltered (continental-US default framing; Alaska/Hawaiʻi/territories
+all 63 unfiltered (opens fitted to the lower 48, whatever the screen; Alaska/Hawaiʻi/territories
 are a pan away) — with a display-name legend; the list groups by region. Clicking a pin's popup or a
 list row opens the park detail modal — static facts + visit history +
 add/edit/delete trips behind an internal mode switch (deletes confirm) — and a
@@ -648,7 +649,11 @@ paper), ported from the Claude Design "Compass" direction.
   `loading="lazy" decoding="async"`, and poster/cover `src`s are shrunk to the
   rendered box at render time (`src/lib/imageUrl.ts`) — **stored URLs are
   never rewritten**, since `photos.ts` parses them back. Keep new `<img>`s and
-  new heavy dependencies to the same rules.
+  new heavy dependencies to the same rules. `public/_headers` lets browsers
+  keep `/assets/*` for good (the names are content-hashed), and
+  **`public/assets/404.html` must stay**: it makes a missing chunk a real,
+  uncached 404 — without it Cloudflare answers with `index.html`, which would
+  then be cached for a year under that chunk's URL.
 
 ## Commands
 
@@ -746,6 +751,15 @@ page mount costs one round of queries instead of two. Realtime is never a gate
 on seeing data — a `CHANNEL_ERROR`/`TIMED_OUT` before the first load, or a
 1.5 s fallback timer if no status arrives at all, loads anyway; `loading`
 flips false once that first load settles either way.
+
+**Coming back to a feature is instant**: a page's store dies with it, but
+`useSpaceSync` keeps its last data (`current`, the store's state in snapshot
+shape) in `SnapshotCacheContext` — an in-memory map owned by `AuthedApp`, so
+sign-out drops it. A return visit paints that before the first frame, then
+refetches as usual; a fetch that was edited past while in the air is re-run,
+not applied over the edit. Until the refetch lands `refreshing` is true, and
+**a page must not treat a missing row as gone while it is** (the `<Navigate>`
+guards and "Recipe not found" wait for it).
 
 This load/realtime plumbing is shared: `src/data/spaceSync.ts` owns
 `useSpaceSync` (subscribe → snapshot on join → reconnect-refetch), `syncTable`
@@ -1284,6 +1298,12 @@ store hook; only truly cross-feature code goes in `src/components/`, `src/data/`
 and `src/lib/`.
 
 ## Conventions & where logic lives
+
+- **Text stays at 4.5:1.** `colors.muted` and `colors.faint` are the lightest
+  text colors that read on the page background, and `ACCENT` the lightest
+  terracotta that carries white text; `colors.faintMark` is for non-text marks
+  only. The parks pins use `ACCENT_ORANGE`, not `ACCENT`, so orange stays
+  lighter than `ACCENT_BLUE`.
 
 - **Every filter pill row is tri-state** (`src/lib/triFilter.ts` + `TriPill`
   in `Pill.tsx`): each pill is off / include / exclude; a click cycles

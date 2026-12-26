@@ -166,6 +166,7 @@ export function useMealPlanStore(spaceId: string | null): MealPlanStore {
   useSpaceSync({
     spaceId,
     channelPrefix: 'meal-plan',
+    current: { days, staples },
     fetchAll,
     applySnapshot,
     setLoading,

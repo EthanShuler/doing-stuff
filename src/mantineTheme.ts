@@ -7,8 +7,8 @@
 import { Button, createTheme, Input, InputWrapper, SegmentedControl, type MantineColorsTuple } from '@mantine/core'
 import { colors, fieldLabelStyle, fonts, warmBorder } from './theme'
 
-// Terracotta "clay" accent scale. Index 6 is the brand ACCENT (oklch 0.62 0.13 45)
-// and index 7 the hover shade (0.56 0.13 45), matching theme.ts so Mantine's default
+// Terracotta "clay" accent scale. Index 6 is the brand ACCENT (oklch 0.58 0.13 45)
+// and index 7 the hover shade (0.52 0.13 45), matching theme.ts so Mantine's default
 // filled/hover states land exactly on the existing accent.
 const clay: MantineColorsTuple = [
   'oklch(0.97 0.02 45)',
@@ -16,11 +16,11 @@ const clay: MantineColorsTuple = [
   'oklch(0.88 0.06 48)',
   'oklch(0.81 0.09 47)',
   'oklch(0.73 0.11 46)',
-  'oklch(0.67 0.12 45)',
-  'oklch(0.62 0.13 45)',
-  'oklch(0.56 0.13 45)',
-  'oklch(0.5 0.1 45)',
-  'oklch(0.43 0.09 45)',
+  'oklch(0.65 0.12 45)',
+  'oklch(0.58 0.13 45)',
+  'oklch(0.52 0.13 45)',
+  'oklch(0.47 0.1 45)',
+  'oklch(0.42 0.09 45)',
 ]
 
 export const mantineTheme = createTheme({

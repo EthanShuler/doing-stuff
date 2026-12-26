@@ -11,6 +11,13 @@ import { groupStatusLine, groupVisited, parkPin } from './derive'
 import type { DotVariant } from './StatusDot'
 import { StatusDot, groupVariant, pinVariant, separateVariant, togetherVariant } from './StatusDot'
 
+/** The lower 48, coast to coast. Fitted on open rather than a fixed zoom, so
+ *  a phone sees the whole country and not just its middle. */
+const LOWER_48: [[number, number], [number, number]] = [
+  [24.5, -124.7],
+  [49.4, -67],
+]
+
 /** The divIcon HTML mirror of StatusDot (Leaflet pins are raw HTML): solid
  *  member dot, together ring, separately split, faint not-yet. Shape + the
  *  blue/orange pair keep every state readable with red-green colorblindness. */
@@ -29,7 +36,7 @@ function parkIcon(variant: DotVariant): L.DivIcon {
     case 'faint':
       return pin(
         12,
-        `background:${colors.faint};opacity:0.55;border:1.5px solid rgba(255,255,255,0.9);box-shadow:0 1px 2px rgba(40,30,20,0.2);`,
+        `background:${colors.faintMark};opacity:0.55;border:1.5px solid rgba(255,255,255,0.9);box-shadow:0 1px 2px rgba(40,30,20,0.2);`,
       )
     case 'solid':
       return pin(19, `background:${variant.color};${shadow}`)
@@ -113,9 +120,8 @@ export function ParkMap({
         )}
       </Group>
 
-      {/* Continental-US default framing; Alaska, Hawaiʻi, and the territories
-          are a pan away. */}
-      <MapCanvas>
+      {/* Alaska, Hawaiʻi, and the territories are a pan away. */}
+      <MapCanvas bounds={LOWER_48}>
         {parks.map((park) => {
           const status = statuses.get(park.code)
           return (

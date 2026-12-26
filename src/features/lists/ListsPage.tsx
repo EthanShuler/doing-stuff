@@ -208,14 +208,16 @@ export function ListsPage({ kind, spaceId, userId, configured }: ListsPageProps)
 
   // Gate on the first data load (live mode only; the space resolves in App).
   // The picker and control bar stay put; only the rows wait.
-  const loadingData = configured && store.loading
+  // A list that isn't in the kept data may just be newer than it, so that waits
+  // for the refetch too.
+  const missingList = listIdOf(ref) !== null && activeList === null
+  const loadingData = configured && (store.loading || (missingList && store.refreshing))
 
   // A `custom:<id>` ref with no matching row means the list never existed, or
   // someone else just deleted the one you were looking at. Checked AFTER the
   // loading gate so a hard load of /lists/:id in live mode waits for the
   // snapshot instead of bouncing on an empty store; in seed mode the data is
   // there from the first render, so it bounces immediately.
-  const missingList = listIdOf(ref) !== null && activeList === null
   if (missingList && !loadingData) {
     return <Navigate to="/lists/movies" replace />
   }

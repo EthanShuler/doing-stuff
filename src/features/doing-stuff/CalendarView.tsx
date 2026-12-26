@@ -83,46 +83,43 @@ export function CalendarView({
         bg={colors.surface}
         style={{ border: `1px solid ${colors.cardBorder}`, borderRadius: 16, overflow: 'hidden' }}
       >
-        {/* Seven day columns need real width; scroll sideways on phones
-            rather than crushing the cells. */}
-        <Box style={{ overflowX: 'auto' }}>
-          <Box miw={560}>
-            {/* Weekday header */}
-            <Box display="grid" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
-              {WEEKDAYS.map((label) => (
-                <Box
-                  key={label}
-                  py={10}
-                  ta="center"
-                  c={colors.muted}
-                  style={{
-                    fontFamily: fonts.mono,
-                    fontSize: 10,
-                    letterSpacing: '0.1em',
-                    textTransform: 'uppercase',
-                    borderBottom: `1px dotted ${colors.dotted}`,
-                  }}
-                >
-                  {label}
-                </Box>
-              ))}
+        {/* All seven days fit at any width: the columns shrink (minmax(0, …)
+            lets them go below their content), and on a phone the chips drop
+            to just their emoji — see Chip. */}
+        {/* Weekday header */}
+        <Box display="grid" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
+          {WEEKDAYS.map((label) => (
+            <Box
+              key={label}
+              py={10}
+              ta="center"
+              c={colors.muted}
+              style={{
+                fontFamily: fonts.mono,
+                fontSize: 10,
+                letterSpacing: '0.1em',
+                textTransform: 'uppercase',
+                borderBottom: `1px dotted ${colors.dotted}`,
+              }}
+            >
+              {label}
             </Box>
-            {/* Day cells */}
-            <Box display="grid" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
-              {days.map((day, i) => (
-                <DayCell
-                  key={day.date}
-                  day={day}
-                  expanded={expanded.has(day.date)}
-                  onExpand={() => toggleExpand(day.date)}
-                  onAdd={() => onNewEntry(day.date)}
-                  onEditEntry={onEditEntry}
-                  // Top-row cells need no top border (the weekday header draws it).
-                  topBorder={i >= 7}
-                />
-              ))}
-            </Box>
-          </Box>
+          ))}
+        </Box>
+        {/* Day cells */}
+        <Box display="grid" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
+          {days.map((day, i) => (
+            <DayCell
+              key={day.date}
+              day={day}
+              expanded={expanded.has(day.date)}
+              onExpand={() => toggleExpand(day.date)}
+              onAdd={() => onNewEntry(day.date)}
+              onEditEntry={onEditEntry}
+              // Top-row cells need no top border (the weekday header draws it).
+              topBorder={i >= 7}
+            />
+          ))}
         </Box>
       </Box>
     </>
@@ -155,7 +152,7 @@ function DayCell({
   return (
     <Box
       onClick={clickableEmpty ? onAdd : undefined}
-      p={6}
+      p={{ base: 3, xs: 6 }}
       style={{
         minHeight: 96,
         borderTop: topBorder ? `1px dotted ${warmBorder(0.18)}` : undefined,
@@ -207,13 +204,19 @@ function DayCell({
             textAlign: 'left',
           }}
         >
-          {expanded ? '− less' : `+${hiddenCount} more`}
+          {`+${hiddenCount}`}
+          <Box component="span" visibleFrom="xs">
+            {' more'}
+          </Box>
         </UnstyledButton>
       )}
     </Box>
   )
 }
 
+/** One outing on a day. A phone's day column is ~50px, where a title is two
+ *  or three letters and an ellipsis — so there the emoji stands alone, and the
+ *  title shows only for an activity that has no emoji. */
 function Chip({ mark, onClick }: { mark: CalendarMark; onClick: () => void }) {
   return (
     <UnstyledButton
@@ -222,23 +225,26 @@ function Chip({ mark, onClick }: { mark: CalendarMark; onClick: () => void }) {
         onClick()
       }}
       title={mark.title}
+      aria-label={mark.title}
+      px={{ base: 3, xs: 6 }}
+      py={{ base: 4, xs: 2 }}
       style={{
         display: 'flex',
         alignItems: 'center',
         gap: 4,
         width: '100%',
-        padding: '2px 6px',
         borderRadius: 6,
         background: mark.categoryTint,
         borderLeft: `3px solid ${mark.categoryColor}`,
       }}
     >
       {mark.emoji && (
-        <Box component="span" style={{ flexShrink: 0, fontSize: 11, lineHeight: 1 }}>
+        <Box component="span" fz={{ base: 15, xs: 11 }} mx={{ base: 'auto', xs: 0 }} lh={1} style={{ flexShrink: 0 }}>
           {mark.emoji}
         </Box>
       )}
       <Text
+        visibleFrom={mark.emoji ? 'xs' : undefined}
         fz={11}
         lh={1.25}
         c={mark.categoryInk}

@@ -1,7 +1,7 @@
 import type { ParkVisit, Profile } from '../../types'
 import type { Park, ParkRegion } from './parks'
 import { PARK_REGIONS } from './parks'
-import { ACCENT, ACCENT_BLUE } from '../../theme'
+import { ACCENT_BLUE, ACCENT_ORANGE } from '../../theme'
 import { displayNameFor } from '../../lib/profile'
 import { compareDatedDesc } from '../../lib/format'
 import type { TriFilterState } from '../../lib/triFilter'
@@ -24,7 +24,7 @@ export interface Member {
 // on top of color — together = a RING (first member's color around the
 // second's), separately = a half-and-half SPLIT — so every status survives
 // hue-blindness and grayscale.
-export const MEMBER_COLORS = [ACCENT_BLUE, ACCENT]
+export const MEMBER_COLORS = [ACCENT_BLUE, ACCENT_ORANGE]
 
 /** Join the ordered membership to profiles: one Member per space member, in
  *  join order, each with their fixed color. Ids without a profile still get a

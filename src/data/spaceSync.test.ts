@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Profile } from '../types'
-import { withSpaceNames } from './spaceSync'
+import { withSpaceNames, sameSnapshot } from './spaceSync'
 
 const profiles: Profile[] = [
   { id: 'u1', email: 'avery@example.com', displayName: 'Avery' },
@@ -28,5 +28,24 @@ describe('withSpaceNames', () => {
   it('never mutates the profiles it was given', () => {
     withSpaceNames(profiles, [{ user_id: 'u1', display_name: 'Ave' }])
     expect(profiles[0].displayName).toBe('Avery')
+  })
+})
+
+describe('sameSnapshot', () => {
+  const items = [{ id: 'a' }]
+  const lists = [{ id: 'l' }]
+
+  it('is true for the same collections in a new wrapper', () => {
+    expect(sameSnapshot({ lists, items }, { lists, items })).toBe(true)
+  })
+
+  it('is false once any collection has been replaced', () => {
+    expect(sameSnapshot({ lists, items }, { lists, items: [...items] })).toBe(false)
+  })
+
+  it('compares a bare list row by row', () => {
+    expect(sameSnapshot(items, [...items])).toBe(true)
+    expect(sameSnapshot(items, [...items, { id: 'b' }])).toBe(false)
+    expect(sameSnapshot(items, [{ id: 'a' }])).toBe(false)
   })
 })

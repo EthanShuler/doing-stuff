@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import type { Profile } from '../types'
@@ -120,6 +120,20 @@ export function syncTable<Row extends object, T extends { id: string }>(
     )
 }
 
+/** Do two snapshots hold the very same collections? Stores replace a list on
+ *  every change, so comparing one level by identity is enough. */
+export function sameSnapshot(a: object, b: object): boolean {
+  const left = Object.values(a)
+  const right = Object.values(b)
+  return left.length === right.length && left.every((value, i) => value === right[i])
+}
+
+/** The last data each feature showed, by channel prefix + space, so coming
+ *  back to a feature paints at once instead of behind a loading screen.
+ *  AuthedApp owns the map, so it's dropped on sign-out and never crosses
+ *  accounts. In memory only; no provider = no caching. */
+export const SnapshotCacheContext = createContext<Map<string, unknown> | null>(null)
+
 /**
  * The load-and-sync lifecycle every store shares (live mode only; no-op
  * without keys or before the space resolves):
@@ -141,12 +155,23 @@ export function syncTable<Row extends object, T extends { id: string }>(
  * or hung websocket must not hold the page blank). `loading` flips false
  * once that first load settles, successfully or not.
  *
+ * Coming back to a feature: the store's state died with its page, but its
+ * last data is kept in SnapshotCacheContext. That is applied before the first
+ * paint with `loading` already false, and the steps above still run, so the
+ * kept data is only ever a stand-in until the refetch lands. The returned
+ * `refreshing` is true until then: a page must check it before treating a
+ * missing row as gone (the row may be newer than the kept data — e.g. the
+ * Groceries list the meal plan just created). Since the page is usable while
+ * that refetch runs, a fetch the user (or a realtime event) edited past is
+ * thrown away and run again rather than applied over the edit.
+ *
  * `fetchAll`, `applySnapshot`, and `wire` must be referentially stable
  * (useCallback) — they're effect dependencies.
  */
-export function useSpaceSync<Snapshot>({
+export function useSpaceSync<Snapshot extends object>({
   spaceId,
   channelPrefix,
+  current,
   fetchAll,
   applySnapshot,
   setLoading,
@@ -157,6 +182,9 @@ export function useSpaceSync<Snapshot>({
   /** Unique per store — both stores can be mounted in one session and their
    *  channel names must not collide. */
   channelPrefix: string
+  /** The store's data right now, in snapshot shape — what gets kept when the
+   *  page unmounts, local edits and realtime changes included. */
+  current: Snapshot
   /** Fetch one full snapshot; throws on the first failed query. */
   fetchAll: () => Promise<Snapshot | null>
   applySnapshot: (snap: Snapshot) => void
@@ -165,13 +193,24 @@ export function useSpaceSync<Snapshot>({
   /** Attach the store's postgres_changes handlers (see syncTable) and return
    *  the channel. */
   wire: (channel: RealtimeChannel, spaceFilter: string) => RealtimeChannel
-}) {
+}): { refreshing: boolean } {
+  const cache = useContext(SnapshotCacheContext)
+  const [refreshing, setRefreshing] = useState(Boolean(supabase))
+  const latest = useRef(current)
+  /** Counts changes to the store's data other than snapshots applied here. */
+  const edits = useRef(0)
+  useLayoutEffect(() => {
+    if (!sameSnapshot(latest.current, current)) edits.current += 1
+    latest.current = current
+  })
+
   // One effect: subscribe, then load off the join. Realtime also streams the
   // partner's changes into local state so their edits appear without a
   // reload — that requires the tables to be in the `supabase_realtime`
   // publication (see schema.sql). DB cascades arrive as their own events, so
-  // wires need no special-casing for them.
-  useEffect(() => {
+  // wires need no special-casing for them. A LAYOUT effect so kept data is in
+  // place before the browser paints the loading screen.
+  useLayoutEffect(() => {
     if (!supabase || !spaceId) return
     const client = supabase
     let cancelled = false
@@ -182,8 +221,18 @@ export function useSpaceSync<Snapshot>({
     let queued = false
     /** The first load is the one `loading` is about; later ones are refreshes. */
     let loadedOnce = false
+    /** A fetch has landed, so what the store holds is worth keeping. */
+    let fetched = false
 
-    setLoading(true)
+    const cacheKey = `${channelPrefix}:${spaceId}`
+    const kept = cache?.get(cacheKey) as Snapshot | undefined
+    const apply = (snap: Snapshot) => {
+      applySnapshot(snap)
+      latest.current = snap
+    }
+    if (kept) apply(kept)
+    setLoading(!kept)
+    setRefreshing(true)
     setError(null)
 
     const load = () => {
@@ -193,9 +242,20 @@ export function useSpaceSync<Snapshot>({
         return
       }
       inFlight = true
+      let outdated = false
+      const editsBefore = edits.current
       fetchAll()
         .then((snap) => {
-          if (!cancelled && snap) applySnapshot(snap)
+          if (cancelled || !snap) return
+          // Edited while this was in the air, so it may predate the edit.
+          // (A first load has nothing on screen to protect: always apply.)
+          outdated = edits.current !== editsBefore && (loadedOnce || kept !== undefined)
+          if (outdated) {
+            queued = true
+            return
+          }
+          apply(snap)
+          fetched = true
         })
         .catch((err) => {
           if (!cancelled) setError(errorMessage(err))
@@ -204,9 +264,10 @@ export function useSpaceSync<Snapshot>({
           inFlight = false
           if (cancelled) return
           // Whether or not it worked, the page stops waiting on it.
-          if (!loadedOnce) {
+          if (!loadedOnce && !outdated) {
             loadedOnce = true
             setLoading(false)
+            setRefreshing(false)
           }
           if (queued) {
             queued = false
@@ -215,7 +276,7 @@ export function useSpaceSync<Snapshot>({
         })
     }
 
-    const channel = wire(client.channel(`${channelPrefix}:${spaceId}`), `space_id=eq.${spaceId}`)
+    const channel = wire(client.channel(cacheKey), `space_id=eq.${spaceId}`)
 
     channel.subscribe((status) => {
       if (cancelled) return
@@ -240,6 +301,9 @@ export function useSpaceSync<Snapshot>({
       cancelled = true
       clearTimeout(fallback)
       client.removeChannel(channel)
+      if (fetched) cache?.set(cacheKey, latest.current)
     }
-  }, [spaceId, channelPrefix, fetchAll, applySnapshot, setLoading, setError, wire])
+  }, [spaceId, channelPrefix, cache, fetchAll, applySnapshot, setLoading, setError, wire])
+
+  return { refreshing }
 }

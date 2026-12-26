@@ -90,6 +90,9 @@ export interface AlignmentStore {
   /** Every chart, in fetch order (sort with sortCharts for the picker). */
   charts: AlignmentChart[]
   loading: boolean
+  /** The first fetch hasn't settled; until it does a missing row may just be
+   *  newer than the kept data on screen (see useSpaceSync). */
+  refreshing: boolean
   /** Last failed write's message. Cleared when a new write starts, or via clearError. */
   error: string | null
   clearError: () => void
@@ -142,9 +145,10 @@ export function useAlignmentStore(spaceId: string | null, userId: string | null 
     [],
   )
 
-  useSpaceSync({
+  const { refreshing } = useSpaceSync({
     spaceId,
     channelPrefix: 'alignment',
+    current: charts,
     fetchAll,
     applySnapshot,
     setLoading,
@@ -246,5 +250,5 @@ export function useAlignmentStore(spaceId: string | null, userId: string | null 
     [spaceId, resync],
   )
 
-  return { charts, loading, error, clearError, addChart, renameChart, deleteChart, setCell }
+  return { charts, loading, refreshing, error, clearError, addChart, renameChart, deleteChart, setCell }
 }

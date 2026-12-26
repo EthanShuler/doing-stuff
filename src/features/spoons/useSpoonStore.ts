@@ -151,6 +151,7 @@ export function useSpoonStore(spaceId: string | null): SpoonStore {
   useSpaceSync({
     spaceId,
     channelPrefix: 'spoons',
+    current: { spoons },
     fetchAll,
     applySnapshot,
     setLoading,
